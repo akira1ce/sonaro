@@ -30,13 +30,12 @@ struct ArtistDetailView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 30)
                 } else {
-                    trackList
-                        .opacity(appeared || reduceMotion ? 1 : 0)
-                        .offset(y: appeared || reduceMotion ? 0 : 12)
-                        .animation(
-                            reduceMotion ? nil : .easeOut(duration: 0.45).delay(0.08),
-                            value: appeared
-                        )
+                    ZStack {
+                        trackList
+                            .id(songs.isEmpty)
+                            .transition(.opacity)
+                    }
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: songs.isEmpty)
                 }
             }
             .padding(.horizontal)

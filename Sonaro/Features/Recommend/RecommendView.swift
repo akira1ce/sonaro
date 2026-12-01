@@ -83,21 +83,26 @@ struct RecommendView: View {
                 SectionHeader(title: title, subtitle: subtitle)
                     .padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 14) {
-                        if playlists.isEmpty {
-                            ForEach(0..<playlistPlaceholderCount, id: \.self) { _ in
-                                PlaylistCardPlaceholder()
-                            }
-                        } else {
-                            ForEach(playlists) { playlist in
-                                NavigationLink(value: playlist) {
-                                    PlaylistCard(playlist: playlist, width: 168,
-                                                 showsSubtitle: showsSubtitle)
+                    ZStack {
+                        HStack(alignment: .top, spacing: 14) {
+                            if playlists.isEmpty {
+                                ForEach(0..<playlistPlaceholderCount, id: \.self) { _ in
+                                    PlaylistCardPlaceholder()
                                 }
-                                .buttonStyle(.plain)
+                            } else {
+                                ForEach(playlists) { playlist in
+                                    NavigationLink(value: playlist) {
+                                        PlaylistCard(playlist: playlist, width: 168,
+                                                     showsSubtitle: showsSubtitle)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
                         }
+                        .id(playlists.isEmpty)
+                        .transition(.opacity)
                     }
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: playlists.isEmpty)
                     .padding(.vertical, 6)
                     .padding(.horizontal, 2)
                 }
@@ -113,20 +118,25 @@ struct RecommendView: View {
                 SectionHeader(title: "热门歌手", subtitle: "大家都在听")
                     .padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 16) {
-                        if vm.hotArtists.isEmpty {
-                            ForEach(0..<artistPlaceholderCount, id: \.self) { _ in
-                                ArtistCardPlaceholder()
-                            }
-                        } else {
-                            ForEach(vm.hotArtists) { artist in
-                                NavigationLink(value: artist) {
-                                    ArtistCard(artist: artist)
+                    ZStack {
+                        HStack(alignment: .top, spacing: 16) {
+                            if vm.hotArtists.isEmpty {
+                                ForEach(0..<artistPlaceholderCount, id: \.self) { _ in
+                                    ArtistCardPlaceholder()
                                 }
-                                .buttonStyle(.plain)
+                            } else {
+                                ForEach(vm.hotArtists) { artist in
+                                    NavigationLink(value: artist) {
+                                        ArtistCard(artist: artist)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
                         }
+                        .id(vm.hotArtists.isEmpty)
+                        .transition(.opacity)
                     }
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: vm.hotArtists.isEmpty)
                     .padding(.vertical, 6)
                     .padding(.horizontal, 2)
                 }

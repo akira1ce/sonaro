@@ -5,12 +5,13 @@ import SwiftUI
 struct MiniPlayerView: View {
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var fontManager: FontManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onTap: () -> Void
 
     var body: some View {
         if let song = player.currentSong {
             HStack(spacing: 12) {
-                Artwork(url: song.coverURL(120), corner: 8)
+                Artwork(url: song.coverURL(120), corner: 8, crossfade: true)
                     .frame(width: 44, height: 44)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -30,6 +31,8 @@ struct MiniPlayerView: View {
                             .lineLimit(1)
                     }
                 }
+                .contentTransition(.opacity)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: song.id)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 TransportControls(modeButtonOnLeading: true, size: .compact)

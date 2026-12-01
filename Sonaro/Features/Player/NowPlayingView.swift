@@ -8,6 +8,7 @@ struct NowPlayingView: View {
     @EnvironmentObject private var fontManager: FontManager
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isCompact = false
 
@@ -142,7 +143,7 @@ struct NowPlayingView: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
 
-                Artwork(url: song.coverURL(600), corner: 18)
+                Artwork(url: song.coverURL(600), corner: 18, crossfade: true)
                     .aspectRatio(1, contentMode: .fit)
                     .frame(maxWidth: 420)   // fills the column, capped so full-screen isn't huge
                     .scaleEffect(player.isPlaying ? 1.0 : 0.84)
@@ -187,6 +188,8 @@ struct NowPlayingView: View {
                     .lineLimit(2)
             }
         }
+        .contentTransition(.opacity)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: song.id)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 

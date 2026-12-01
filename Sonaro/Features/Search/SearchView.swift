@@ -6,7 +6,6 @@ struct SearchView: View {
     @StateObject private var viewModel = SearchViewModel()
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var appeared = false
 
     var body: some View {
         ScrollView {
@@ -60,19 +59,16 @@ struct SearchView: View {
         VStack(alignment: .leading, spacing: 12) {
             resultsHeader
 
-            if viewModel.isLoading, viewModel.songs.isEmpty {
-                skeletonList
-            } else {
-                songList
+            ZStack {
+                if viewModel.isLoading, viewModel.songs.isEmpty {
+                    skeletonList.transition(.opacity)
+                } else {
+                    songList.transition(.opacity)
+                }
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: viewModel.songs.isEmpty)
         }
-        .opacity(appeared || reduceMotion ? 1 : 0)
-        .offset(y: appeared || reduceMotion ? 0 : 12)
-        .animation(
-            reduceMotion ? nil : .easeOut(duration: 0.45).delay(0.05),
-            value: appeared
-        )
-        .onAppear { appeared = true }
+
     }
 
     private var resultsHeader: some View {

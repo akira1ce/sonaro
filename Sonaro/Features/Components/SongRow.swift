@@ -7,6 +7,7 @@ import SwiftUI
 struct SongRow: View {
     @EnvironmentObject private var likes: LikeManager
     @EnvironmentObject private var fontManager: FontManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let song: Song
     var isCurrent: Bool = false
@@ -32,6 +33,7 @@ struct SongRow: View {
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { onPlay?() }
         .onHover { isHovering = $0 }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isHovering)
     }
 
     // MARK: Leading
@@ -57,7 +59,7 @@ struct SongRow: View {
                         .foregroundStyle(.white)
                 }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableScale())
         .opacity(isHovering ? 1 : 0)
         .allowsHitTesting(isHovering)
         .help("播放")
@@ -122,7 +124,8 @@ struct SongRow: View {
             Image(systemName: liked ? "heart.fill" : "heart")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(liked ? Color.red : Color.secondary)
-                .symbolEffect(.bounce, value: liked)
+                .symbolEffect(.bounce, options: .nonRepeating, value: liked)
+                .symbolEffectsRemoved(reduceMotion)
                 .frame(width: 26, height: 26)
         }
         .buttonStyle(PressableScale())

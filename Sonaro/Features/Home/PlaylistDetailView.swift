@@ -31,14 +31,7 @@ struct PlaylistDetailView: View {
     private var info: Playlist { detail ?? playlist }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            page
-                .overlay(alignment: .bottomTrailing) {
-                    if player.currentSong != nil, !songs.isEmpty {
-                        locateCurrentButton(proxy: proxy)
-                    }
-                }
-        }
+        page
         .navigationTitle(playlist.name)
         .task(id: playlist.id) { await load() }
         .onAppear { appeared = true }
@@ -70,43 +63,6 @@ struct PlaylistDetailView: View {
             .padding(.bottom, 16)
         }
         .background(AppBackground())
-    }
-
-    // MARK: Locate current track
-
-    private func locateCurrentButton(proxy: ScrollViewProxy) -> some View {
-        Button {
-            revealCurrent(proxy: proxy)
-        } label: {
-            Image(systemName: "dot.radiowaves.left.and.right")
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 40, height: 40)
-                .glassEffect(.regular, in: .circle)
-        }
-        .buttonStyle(.plain)
-        .help("定位到正在播放")
-        .padding(20)
-    }
-
-    /// Pages until the current track is in the list, then scrolls to it. Following
-    /// the queue may not belong to this playlist; then the button does nothing.
-    private func revealCurrent(proxy: ScrollViewProxy) {
-        guard let currentID = player.currentSong?.id else { return }
-        Task {
-            while !songs.contains(where: { $0.id == currentID }), canLoadMore {
-                let before = loadedOffset
-                await loadMore()
-                if loadedOffset == before { break }
-            }
-            guard songs.contains(where: { $0.id == currentID }) else { return }
-            if reduceMotion {
-                proxy.scrollTo(currentID, anchor: .center)
-            } else {
-                withAnimation(.easeInOut(duration: 0.35)) {
-                    proxy.scrollTo(currentID, anchor: .center)
-                }
-            }
-        }
     }
 
     // MARK: Header

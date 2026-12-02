@@ -7,6 +7,7 @@ import SwiftUI
 struct SongRow: View {
     @EnvironmentObject private var likes: LikeManager
     @EnvironmentObject private var fontManager: FontManager
+    @EnvironmentObject private var player: PlayerManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let song: Song
@@ -39,10 +40,17 @@ struct SongRow: View {
     // MARK: Leading
 
     private var artwork: some View {
-        Artwork(url: song.coverURL(120), corner: 8)
+        let isPlaying = player.isPlaying && !player.isLoading && player.errorMessage == nil
+        return Artwork(url: song.coverURL(120), corner: 8)
             .frame(width: 48, height: 48)
             .overlay {
-                if !isCurrent {
+                if isCurrent {
+                    PlaybackBars(isPlaying: isPlaying && !reduceMotion, barCount: 5)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
+                        .accessibilityLabel(isPlaying ? "正在播放" : "当前歌曲")
+                        .allowsHitTesting(false)
+                } else {
                     playButton
                 }
             }
@@ -131,6 +139,30 @@ struct SongRow: View {
         .buttonStyle(PressableScale())
         .help(liked ? "取消喜欢" : "喜欢")
         .disabled(likes.isUpdating(song.id))
+    }
+}
+
+private struct PlaybackBars: View {
+    let isPlaying: Bool
+    var barCount: Int = 5
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { context in
+            let time = isPlaying ? context.date.timeIntervalSinceReferenceDate : 0
+            HStack(spacing: 2) {
+                ForEach(0..<max(1, min(barCount, 12))) { index in
+                    let phase = Double(index) * 0.85
+                    let wave = 0.65 * sin(time * (3.8 + Double(index) * 0.23) + phase)
+                        + 0.35 * sin(time * (6.1 + Double(index) * 0.17) - phase)
+                    let height = 4 + 16 * (0.5 + 0.5 * wave)
+                    Capsule()
+                        .fill(.white)
+                        .frame(width: 2, height: height)
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(height: 20)
+        }
     }
 }
 

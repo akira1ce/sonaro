@@ -87,15 +87,18 @@ final class PlayerManager: ObservableObject {
     private let songURLLoader: SongURLLoader
     private let nowPlaying: NowPlayingController
     private var lyricSync = LyricSynchronizer()
+    private let defaults: UserDefaults
+    private var playbackUserID: Int?
 
     private var preferredLevel: String {
         UserDefaults.standard.string(forKey: "player.quality") ?? "standard"
     }
 
-    init(songURLLoader: @escaping SongURLLoader = { id, level in
+    init(defaults: UserDefaults = .standard, songURLLoader: @escaping SongURLLoader = { id, level in
         try await MusicService.songURL(id: id, level: level)
     }) {
         self.songURLLoader = songURLLoader
+        self.defaults = defaults
         self.nowPlaying = NowPlayingController()
         wireNowPlayingCallbacks()
         addPeriodicObserver()
@@ -124,6 +127,52 @@ final class PlayerManager: ObservableObject {
 
     // MARK: - Public controls
 
+    private struct SavedQueue: Codable {
+        let queue: [Song]
+        let currentIndex: Int
+    }
+
+    func restorePlayback(for uid: Int) {
+        guard uid > 0, playbackUserID != uid else { return }
+        resetPlayback()
+        playbackUserID = uid
+        if let data = defaults.data(forKey: "player.queue.\(uid)"),
+           let saved = try? JSONDecoder().decode(SavedQueue.self, from: data),
+           saved.queue.indices.contains(saved.currentIndex), saved.queue.allSatisfy({ $0.id > 0 }) {
+            queue = saved.queue
+            currentIndex = saved.currentIndex
+        } else if let data = defaults.data(forKey: "player.lastSong.\(uid)"),
+                  let song = try? JSONDecoder().decode(Song.self, from: data), song.id > 0 {
+            queue = [song]
+        }
+        guard let song = currentSong else { return }
+        playbackProgress.setDuration(max(0, Double(song.durationMs) / 1000))
+        refreshNowPlaying()
+    }
+
+    func resetPlayback() {
+        playbackUserID = nil
+        loadTask?.cancel()
+        loadToken = UUID()
+        statusObservation?.invalidate()
+        pendingSeekToken = nil
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        queue = []
+        currentIndex = 0
+        shuffleHistory.removeAll()
+        isPlaying = false
+        isLoading = false
+        errorMessage = nil
+        playbackProgress.setCurrentTime(0)
+        playbackProgress.setDuration(0)
+        lyrics = []
+        lyricSync.lyrics = []
+        lyricPlayback.setCurrentIndex(nil)
+        artwork = nil
+        refreshNowPlaying()
+    }
+
     func play(_ songs: [Song], startAt index: Int = 0) {
         guard !songs.isEmpty else { return }
         queue = songs
@@ -141,8 +190,6 @@ final class PlayerManager: ObservableObject {
             player.pause()
             isPlaying = false
             refreshNowPlaying()
-        } else if player.currentItem == nil || player.currentItem?.status == .failed {
-            startCurrentLoad(autoPlay: true)
         } else {
             resume()
         }
@@ -152,6 +199,11 @@ final class PlayerManager: ObservableObject {
     /// the final item is left parked at its end, where a bare `play()` won't
     /// restart it — rewind to the top first so the play button always works.
     func resume() {
+        guard !isLoading, currentSong != nil else { return }
+        if player.currentItem == nil || player.currentItem?.status == .failed {
+            startCurrentLoad(autoPlay: true)
+            return
+        }
         if Self.shouldRestartFromEnd(currentTime: currentTime, duration: duration) {
             seek(to: 0)
         }
@@ -301,6 +353,10 @@ final class PlayerManager: ObservableObject {
     /// can replace the player item or publish an error.
     private func startCurrentLoad(autoPlay: Bool) {
         guard let song = currentSong else { return }
+        if let uid = playbackUserID, song.id > 0,
+           let data = try? JSONEncoder().encode(SavedQueue(queue: queue, currentIndex: currentIndex)) {
+            defaults.set(data, forKey: "player.queue.\(uid)")
+        }
         loadTask?.cancel()
         statusObservation?.invalidate()
 

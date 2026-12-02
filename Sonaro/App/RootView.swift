@@ -24,7 +24,10 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.35), value: auth.state)
         .preferredColorScheme(appearance.colorScheme)
         .onChange(of: auth.state) { _, state in
-            if state == .loggedOut { likes.clear() }
+            if state == .loggedOut {
+                likes.clear()
+                player.resetPlayback()
+            }
         }
         .task {
             #if DEBUG

@@ -46,6 +46,13 @@ struct MainShell: View {
                 if ProcessInfo.processInfo.environment["SONARO_UINP"] == "1" { showNowPlaying = true }
                 #endif
                 guard let uid = auth.profile?.userId else { return }
+                #if DEBUG
+                if ProcessInfo.processInfo.environment["SONARO_UIDEMO"] != "1" {
+                    player.restorePlayback(for: uid)
+                }
+                #else
+                player.restorePlayback(for: uid)
+                #endif
                 await likes.refresh(uid: uid)
                 guard !Task.isCancelled, auth.profile?.userId == uid else { return }
                 await sidebar.load(uid: uid)

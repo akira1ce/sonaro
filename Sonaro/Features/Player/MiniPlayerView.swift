@@ -11,7 +11,8 @@ struct MiniPlayerView: View {
     var body: some View {
         if let song = player.currentSong {
             HStack(spacing: 12) {
-                Artwork(url: song.coverURL(120), corner: 8, crossfade: true)
+                // Share Now Playing's cached image so expansion doesn't flash a placeholder.
+                Artwork(url: song.coverURL(600), corner: 8, crossfade: true)
                     .frame(width: 44, height: 44)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -40,14 +41,13 @@ struct MiniPlayerView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .glassEffect(.regular, in: .capsule)
-            .clipShape(Capsule())
             // Soft drop shadow so the capsule reads as floating above the window.
             .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
             .padding(.horizontal, 10)
             .padding(.bottom, 10)
             .contentShape(Rectangle())
             .onTapGesture(perform: onTap)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(.identity)
         }
     }
 }

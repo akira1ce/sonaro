@@ -16,6 +16,11 @@ struct NowPlayingView: View {
     /// the environment `dismiss` (which only works for sheets / full-screen covers).
     var onClose: (() -> Void)? = nil
 
+    init(isCompact: Bool, onClose: @escaping () -> Void) {
+        _isCompact = State(initialValue: isCompact)
+        self.onClose = onClose
+    }
+
     var body: some View {
         ZStack {
             backdrop
@@ -148,7 +153,7 @@ struct NowPlayingView: View {
                     .frame(maxWidth: 420)   // fills the column, capped so full-screen isn't huge
                     .scaleEffect(player.isPlaying ? 1.0 : 0.84)
                     .shadow(color: Color.primary.opacity(0.3), radius: 24, y: 12)
-                    .animation(.spring(response: 0.45, dampingFraction: 0.7), value: player.isPlaying)
+                    .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.7), value: player.isPlaying)
 
                 Spacer(minLength: 24)
 

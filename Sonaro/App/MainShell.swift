@@ -6,6 +6,8 @@ import Combine
 struct MainShell: View {
     @State private var selection: SidebarItem = .recommend
     @State private var showNowPlaying = false
+    @State private var windowSize: CGSize = .zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Live frame of the split view's detail column, in `shellSpace`. The dock and
     /// Now Playing live at window level but must line up with the main area, so
     /// they need its real geometry — the sidebar is resizable and collapsible.
@@ -37,7 +39,8 @@ struct MainShell: View {
             .overlay(alignment: .bottomLeading) { dock }
             .overlay { nowPlayingLayer }
             .coordinateSpace(.named(Self.shellSpace))
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: showNowPlaying)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
+            .animation(reduceMotion ? nil : .spring(response: showNowPlaying ? 0.45 : 0.38, dampingFraction: 0.82), value: showNowPlaying)
             .task(id: auth.profile?.userId) {
                 #if DEBUG
                 if ProcessInfo.processInfo.environment["SONARO_UINP"] == "1" { showNowPlaying = true }
@@ -78,7 +81,7 @@ struct MainShell: View {
             MiniPlayerView { showNowPlaying = true }
                 .frame(width: detailFrame.width * dockWidthFraction)
                 .offset(x: detailFrame.minX + detailFrame.width * (1 - dockWidthFraction) / 2)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(.identity)
         }
     }
 
@@ -87,8 +90,9 @@ struct MainShell: View {
     @ViewBuilder
     private var nowPlayingLayer: some View {
         if showNowPlaying {
-            NowPlayingView(onClose: { showNowPlaying = false })
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            NowPlayingView(isCompact: windowSize.width < 760 || windowSize.height < 560,
+                           onClose: { showNowPlaying = false })
+                .transition(reduceMotion ? .identity : .move(edge: .bottom))
         }
     }
 

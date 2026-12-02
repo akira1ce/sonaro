@@ -138,13 +138,8 @@ struct PlaylistDetailView: View {
             Button {
                 playAll()
             } label: {
-                if isPreparingPlayAll {
-                    ProgressView()
-                        .controlSize(.small)
-                } else {
-                    Label("播放全部", systemImage: "play.fill")
-                        .padding(.horizontal, 6)
-                }
+                Label("播放全部", systemImage: "play.fill")
+                    .padding(.horizontal, 6)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
